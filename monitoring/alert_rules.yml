@@ -1,0 +1,38 @@
+groups:
+  - name: vehicle_counting_alerts
+    rules:
+      - alert: ServiceDown
+        expr: up{job=~"api-v1|api-v2"} == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Service {{ $labels.job }} bị sập"
+          description: "Không thu thập được metrics từ {{ $labels.instance }} trong hơn 30 giây."
+
+      - alert: HighErrorRate5xx
+        expr: |
+          (
+            sum by (model_version) (rate(http_requests_total{status=~"5.."}[1m]))
+            /
+            clamp_min(sum by (model_version) (rate(http_requests_total[1m])), 0.001)
+          ) > 0.05
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Tỷ lệ lỗi 5xx cao trên model {{ $labels.model_version }}"
+          description: "Tỷ lệ lỗi 5xx vượt 5% trong 1 phút gần nhất."
+
+      - alert: HighInferenceLatency
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum by (le, model_version) (rate(inference_duration_seconds_bucket[1m]))
+          ) > 1.0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Độ trễ suy luận P95 cao trên model {{ $labels.model_version }}"
+          description: "Độ trễ P95 vượt 1 giây trong 1 phút gần nhất."
