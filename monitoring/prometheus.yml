@@ -1,8 +1,25 @@
 global:
   scrape_interval: 5s
+  evaluation_interval: 5s
+
+rule_files:
+  - "alert_rules.yml"
 
 scrape_configs:
-  - job_name: vehicle-api
-    metrics_path: /metrics
+  - job_name: "prometheus"
     static_configs:
-      - targets: ["api-v1:8000", "api-v2:8000"]
+      - targets: ["localhost:9090"]
+
+  - job_name: "api-v1"
+    metrics_path: "/metrics"
+    static_configs:
+      - targets: ["api-v1:8000"]
+        labels:
+          model_version: "v1"
+
+  - job_name: "api-v2"
+    metrics_path: "/metrics"
+    static_configs:
+      - targets: ["api-v2:8000"]
+        labels:
+          model_version: "v2"
