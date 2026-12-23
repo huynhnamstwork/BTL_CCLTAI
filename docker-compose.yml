@@ -1,24 +1,61 @@
 services:
   api-v1:
     build: .
+    container_name: vehicle-api-v1
     environment:
       MODEL_VERSION: v1
+      MODEL_NAME: yolo11n.pt
+      MODEL_PATH: ${V1_MODEL_PATH:-models/yolo11n.pt}
+      USE_MOCK_MODEL: ${USE_MOCK_MODEL:-true}
+      DEVICE: ${DEVICE:-cpu}
+      TRACKER: ${TRACKER:-bytetrack.yaml}
+      COUNTING_LINE_CONFIG: configs/counting_line.example.yaml
+      INJECT_ERROR_RATE: ${V1_ERROR_RATE:-0}
+      INJECT_DELAY_MS: ${V1_DELAY_MS:-0}
+    volumes:
+      - ./models:/app/models:ro
+      - ./data:/app/data:ro
+      - ./configs:/app/configs:ro
+    ports:
+      - "8001:8000"
+    restart: unless-stopped
 
   api-v2:
     build: .
+    container_name: vehicle-api-v2
     environment:
       MODEL_VERSION: v2
+      MODEL_NAME: yolo26n.pt
+      MODEL_PATH: ${V2_MODEL_PATH:-models/yolo26n.pt}
+      USE_MOCK_MODEL: ${USE_MOCK_MODEL:-true}
+      DEVICE: ${DEVICE:-cpu}
+      TRACKER: ${TRACKER:-bytetrack.yaml}
+      COUNTING_LINE_CONFIG: configs/counting_line.example.yaml
+      INJECT_ERROR_RATE: ${V2_ERROR_RATE:-0}
+      INJECT_DELAY_MS: ${V2_DELAY_MS:-0}
+    volumes:
+      - ./models:/app/models:ro
+      - ./data:/app/data:ro
+      - ./configs:/app/configs:ro
+    ports:
+      - "8002:8000"
+    restart: unless-stopped
 
   nginx:
     image: nginx:stable
+    container_name: vehicle-nginx
     ports:
       - "8080:80"
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
-    depends_on: [api-v1, api-v2]
+    depends_on:
+      - api-v1
+      - api-v2
+    restart: unless-stopped
 
   prometheus:
     image: prom/prometheus
+    container_name: vehicle-prometheus
     ports:
       - "9090:9090"
     volumes:
@@ -26,9 +63,11 @@ services:
       - ./monitoring/alert_rules.yml:/etc/prometheus/alert_rules.yml:ro
     command:
       - "--config.file=/etc/prometheus/prometheus.yml"
+    restart: unless-stopped
 
   grafana:
     image: grafana/grafana
+    container_name: vehicle-grafana
     ports:
       - "3000:3000"
     environment:
@@ -36,4 +75,6 @@ services:
       - GF_SECURITY_ADMIN_PASSWORD=admin
     volumes:
       - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
-    depends_on: [prometheus]
+    depends_on:
+      - prometheus
+    restart: unless-stopped
