@@ -110,8 +110,6 @@ def get_counter(
     if mock_flag:
         return MockVehicleCounter(model_version=version, model_path=path)
 
-    # Placeholder hook for Phase 1/6 integration (YOLO pretrained + DeepSORT)
-    raise NotImplementedError(
-        "Real YOLO + DeepSORT counter is not wired yet. "
-        "Set USE_MOCK_MODEL=true or register the real counter in src/app/counter.py."
-    )
+    from src.ai.yolo_counter import YOLOVehicleCounter
+
+    return YOLOVehicleCounter(model_version=version, model_path=path)

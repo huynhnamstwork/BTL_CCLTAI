@@ -2,6 +2,8 @@ fastapi
 uvicorn[standard]
 opencv-python-headless
 ultralytics
+lap
+pyyaml
 deep-sort-realtime
 prometheus-client
 pytest

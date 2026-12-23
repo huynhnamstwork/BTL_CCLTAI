@@ -19,3 +19,5 @@ data/*
 models/*
 !data/.gitkeep
 !models/.gitkeep
+outputs/
+runs/
